@@ -1,0 +1,30 @@
+# AEDFinder — Apache front controller
+#
+# DocumentRoot is public/. Nothing above this directory is reachable over
+# HTTP, which is what keeps config/, src/, db/ and tools/ from being
+# fetched by a browser.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Serve real files (CSS, JS, icons) directly.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Everything else — /api/* and /portal/* — goes to the front controller.
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Security headers from BUILD_PLAN §5 step 7.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "same-origin"
+</IfModule>
+
+# php-fpm receives CGI variables; make sure the bearer token survives.
+# Without CGIPassAuth some Apache/FastCGI combinations drop the
+# Authorization header, and every API call silently becomes anonymous.
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>

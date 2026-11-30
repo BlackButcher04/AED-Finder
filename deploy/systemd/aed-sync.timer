@@ -1,0 +1,17 @@
+[Unit]
+Description=Run the AEDFinder AED sync every five minutes
+
+[Timer]
+# Five minutes is the scheduling floor. The real cadence is
+# SYSTEM_CONFIG.aed.external.sync_interval_min; the script exits 0
+# without contacting the upstream when that interval has not elapsed.
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+# After downtime, run once rather than replaying every missed slot.
+Persistent=false
+
+Unit=aed-sync.service
+
+[Install]
+WantedBy=timers.target

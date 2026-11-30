@@ -1,0 +1,1263 @@
+/* =====================================================================
+   AEDFinder portal
+   Tokens are the semantic roles from BUILD_PLAN Appendix A. The two
+   reds are deliberate: --emergency-red is the brand accent, while
+   --emergency-strong is the shade used for text on the red tint, because
+   that pairing reaches 5.91:1 against AA's 4.5:1 floor. Colour is never
+   the only signal: every status dot carries a text label.
+
+   Ratios in this file are measured, not estimated — run
+   `php tools/contrast-check.php`.
+   ===================================================================== */
+
+:root {
+    --brand-navy: #17365D;
+    --action-blue: #2563EB;
+    --action-tint: #EFF6FF;
+
+    --emergency-red: #DC2626;
+    --emergency-strong: #B91C1C;
+    --emergency-tint: #FEF2F2;
+
+    --success: #047857;
+    --success-tint: #ECFDF5;
+
+    --warning: #F59E0B;
+    --warning-tint: #FFFBEB;
+
+    --text-strong: #1E293B;
+    --text-muted: #475569;
+    --text-invert: #FFFFFF;
+
+    /* Decorative separation only: a card border is not a control, so it
+       is not held to 3:1. */
+    --border: #E2E8F0;
+    /* Control boundaries must reach 3:1 against their surroundings
+       (WCAG 1.4.11). #E2E8F0 measured 1.23:1 — invisible to anyone with
+       low contrast sensitivity — so inputs use this instead (5.6:1). */
+    --border-control: #64748B;
+
+    --surface: #FFFFFF;
+    --canvas: #F8FAFC;
+    --canvas-alt: #F1F5F9;
+
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --touch-min: 44px;
+
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.10);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* <body> carries class="app" and is the grid container, so it must be able
+   to grow with its content. `height: 100%` gave it a fixed viewport height,
+   the grid rows then overflowed that box (main 821px inside a 505px body),
+   and position:sticky on the sidebar had no travel distance — the identity
+   block ended up at the bottom of the document instead of the window. */
+html { height: 100%; }
+body { min-height: 100%; }
+
+body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-strong);
+    background: var(--canvas);
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: rgba(37, 99, 235, 0.15);
+}
+
+a { color: var(--action-blue); }
+
+/* Focus visibility is not optional: keyboard users exist. */
+:focus-visible {
+    outline: 3px solid var(--action-blue);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--surface);
+    padding: 10px 14px;
+    z-index: 100;
+}
+.skip-link:focus { left: 8px; top: 8px; }
+
+/* Available to screen readers, invisible on screen. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------------------------------------------------------------- shell */
+
+.app {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+/* Sticky viewport-height column, not a full-page one.
+   Grid items stretch to the row height by default, so without
+   align-self:start the sidebar is as tall as the content and the identity
+   block pinned with margin-top:auto sits at the bottom of the DOCUMENT —
+   invisible until you scroll all the way down. */
+.sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 20px 16px;
+    background: var(--brand-navy);
+    color: var(--text-invert);
+}
+
+.sidebar__brand,
+.auth__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.brand__mark {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--emergency-red);
+    color: var(--text-invert);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.brand__text { font-size: 17px; }
+
+.nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.nav__link {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-min);
+    padding: 0 12px;
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.82);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.nav__link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+.nav__link--active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    box-shadow: inset 3px 0 0 var(--action-blue);
+}
+
+.sidebar__user {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 13px;
+}
+
+.sidebar__name { font-weight: 600; }
+.sidebar__role { color: rgba(255, 255, 255, 0.72); margin-bottom: 10px; }
+
+.main {
+    padding: 28px 32px 56px;
+    min-width: 0;
+}
+
+/* ------------------------------------------------------------- headings */
+
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+/* Flex children default to min-width:auto, which stops long values from
+   truncating and forces the row to overflow instead. */
+.page-head > * { min-width: 0; }
+
+h1, h2, h3 { margin: 0; line-height: 1.25; text-wrap: balance; }
+
+h1 { font-size: 24px; letter-spacing: -0.01em; }
+
+h2 { font-size: 17px; }
+
+.page-head__sub {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* ---------------------------------------------------------------- cards */
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+}
+
+.card + .card { margin-top: 20px; }
+
+.card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.card__body { padding: 20px; }
+
+.grid { display: grid; gap: 16px; }
+.grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* --------------------------------------------------------------- stat */
+
+.stat {
+    padding: 16px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+}
+
+.stat__label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.stat__value {
+    font-size: 28px;
+    font-weight: 700;
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat--pending .stat__value { color: var(--emergency-strong); }
+.stat--active .stat__value { color: #B45309; }
+.stat--closed .stat__value { color: var(--success); }
+
+/* -------------------------------------------------------------- tables */
+
+/* One scroll region for every table. max-height only caps: a three-row
+   table still renders at its natural height, so vertical scrolling engages
+   only when there is enough data to need it. */
+.table-wrap {
+    max-height: 70vh;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+/* Headings stay put while rows scroll under them. */
+.table-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: inset 0 -1px 0 var(--border);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+thead th {
+    text-align: left;
+    padding: 11px 16px;
+    background: var(--canvas-alt);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+}
+
+tbody td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+tbody tr:last-child td { border-bottom: 0; }
+
+tbody tr:hover { background: #FAFBFD; }
+
+.row--pending { background: var(--emergency-tint); }
+.row--pending:hover { background: #FDE8E8; }
+
+.cell-strong { font-weight: 600; }
+.cell-muted { color: var(--text-muted); font-size: 13px; }
+.cell-mono { font-family: var(--mono); font-size: 12.5px; }
+.numeric { font-variant-numeric: tabular-nums; }
+
+/* --------------------------------------------------------------- badges */
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.badge::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.badge--pending { background: var(--emergency-tint); color: var(--emergency-strong); border-color: #FECACA; }
+.badge--active { background: var(--warning-tint); color: #92400E; border-color: #FDE68A; }
+.badge--closed { background: var(--canvas-alt); color: var(--text-muted); border-color: var(--border); }
+.badge--available { background: var(--success-tint); color: var(--success); border-color: #A7F3D0; }
+.badge--in-use { background: var(--warning-tint); color: #92400E; border-color: #FDE68A; }
+.badge--maint { background: var(--emergency-tint); color: var(--emergency-strong); border-color: #FECACA; }
+
+.pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--action-tint);
+    color: #1D4ED8;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+/* -------------------------------------------------------------- buttons */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--touch-min);
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--action-blue);
+    color: var(--text-invert);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* Hover is granted only to buttons that can actually be pressed: a
+   disabled Save that darkened under the cursor would claim a capability
+   it does not have. */
+.btn:not([disabled]):hover { background: #1D4ED8; }
+
+.btn--primary { background: var(--brand-navy); }
+.btn--primary:not([disabled]):hover { background: #102A4C; }
+
+.btn--danger { background: var(--emergency-strong); }
+.btn--danger:not([disabled]):hover { background: #991B1B; }
+
+.btn--ghost {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.35);
+    color: var(--text-invert);
+}
+
+.btn--ghost:not([disabled]):hover { background: rgba(255, 255, 255, 0.12); }
+
+.btn--sm { min-height: 34px; padding: 0 12px; font-size: 13px; }
+
+.btn--block { width: 100%; }
+
+.btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+
+/* --------------------------------------------------------------- forms */
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+
+.field > label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.field__hint { font-size: 12px; color: var(--text-muted); }
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="datetime-local"],
+input[type="search"],
+input[type="tel"],
+select,
+textarea {
+    width: 100%;
+    min-height: var(--touch-min);
+    padding: 9px 12px;
+    border: 1px solid var(--border-control);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 14px;
+}
+
+textarea { min-height: 84px; resize: vertical; }
+
+/* :focus-visible, not :focus: a mouse click on a field should not paint
+   the heavy ring, but a keyboard user must still see where they are. */
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+    border-color: var(--action-blue);
+    outline: 3px solid rgba(37, 99, 235, 0.18);
+    outline-offset: 0;
+}
+
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.inline-form { display: inline-flex; gap: 8px; align-items: center; }
+.inline-form select { width: auto; min-width: 130px; }
+
+/* --------------------------------------------------------------- flash */
+
+.flash {
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 18px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.flash--success { background: var(--success-tint); border-color: #A7F3D0; color: #065F46; }
+.flash--error { background: var(--emergency-tint); border-color: #FECACA; color: var(--emergency-strong); }
+.flash--info { background: var(--action-tint); border-color: #BFDBFE; color: #1E40AF; }
+
+/* -------------------------------------------------------------- banner */
+
+.banner {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px 18px;
+    border-radius: var(--radius-card);
+    margin-bottom: 20px;
+    border: 1px solid #FECACA;
+    background: var(--emergency-tint);
+    color: var(--emergency-strong);
+}
+
+.banner__title { font-weight: 700; margin-bottom: 2px; }
+.banner__body { color: #7F1D1D; font-size: 13.5px; }
+.banner__count {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    padding-right: 16px;
+    border-right: 1px solid #FECACA;
+}
+
+/* ------------------------------------------------------------- details */
+
+.dl {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 0;
+    margin: 0;
+}
+
+.dl dt {
+    padding: 11px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+}
+
+.dl dd {
+    margin: 0;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+}
+
+.dl dt:last-of-type, .dl dd:last-of-type { border-bottom: 0; }
+
+/* --------------------------------------------------------------- login */
+
+.auth {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: linear-gradient(160deg, #17365D 0%, #1E3A5F 45%, #0F2542 100%);
+}
+
+.auth__card {
+    width: 100%;
+    max-width: 400px;
+    padding: 28px;
+    background: var(--surface);
+    border-radius: 16px;
+    box-shadow: 0 18px 40px rgba(2, 12, 27, 0.35);
+}
+
+.auth__brand { justify-content: center; margin-bottom: 22px; color: var(--brand-navy); }
+
+.auth h1 { font-size: 20px; text-align: center; margin-bottom: 6px; }
+
+.auth__sub {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    margin: 0 0 22px;
+}
+
+.auth__note {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+/* -------------------------------------------------------------- empty */
+
+.empty {
+    padding: 44px 20px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.empty__title { font-weight: 600; color: var(--text-strong); margin-bottom: 4px; }
+
+/* --------------------------------------------------------- responsive */
+
+@media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+
+    .sidebar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+    }
+
+    .nav { flex-direction: row; flex-wrap: wrap; order: 3; width: 100%; }
+
+    .nav__link { min-height: 38px; padding: 0 10px; font-size: 14px; }
+
+    .sidebar__user {
+        margin: 0 0 0 auto;
+        padding: 0;
+        border: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .sidebar__role { margin: 0; }
+
+    .main { padding: 20px 16px 44px; }
+
+    .grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid--2 { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+
+    .dl { grid-template-columns: 1fr; }
+    .dl dt { border-bottom: 0; padding-bottom: 0; }
+}
+
+@media (max-width: 520px) {
+    .grid--4 { grid-template-columns: 1fr; }
+    h1 { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+}
+
+/* =====================================================================
+   Restructured components: dispatch queue, grouped navigation,
+   per-group settings, inline form grids.
+   ===================================================================== */
+
+.nav__group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+
+.nav__label {
+    padding: 0 12px;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+/* --- queue: what needs action now ---------------------------------- */
+
+.queue { margin-bottom: 22px; }
+
+.queue__head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+
+.queue__count {
+    padding: 1px 9px;
+    border: 1px solid #FECACA;
+    border-radius: var(--radius-pill);
+    background: var(--emergency-tint);
+    color: var(--emergency-strong);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.queue__list { display: flex; flex-direction: column; gap: 10px; }
+
+.queue-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid #FECACA;
+    border-left: 4px solid var(--emergency-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+}
+
+.queue-card__id {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--emergency-strong);
+    white-space: nowrap;
+}
+
+.queue-card__body { flex: 1; min-width: 0; }
+.queue-card__title { font-weight: 600; }
+.queue-card__age { color: var(--text-muted); font-weight: 500; }
+
+.queue-card__meta {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .queue-card { flex-wrap: wrap; }
+    .queue-card .btn { width: 100%; }
+}
+
+/* --- form grids ----------------------------------------------------- */
+
+.form-grid { display: grid; gap: 0 16px; }
+.form-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 900px) {
+    .form-grid--2, .form-grid--3 { grid-template-columns: 1fr; }
+}
+
+.card--primary { border-color: #BFDBFE; box-shadow: 0 2px 10px rgba(37, 99, 235, 0.10); }
+
+.card--primary .card__head {
+    background: var(--action-tint);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+/* --- details -------------------------------------------------------- */
+
+.dl--stacked { grid-template-columns: 1fr; }
+.dl--stacked dt { padding-bottom: 0; border-bottom: 0; }
+.dl--stacked dd { padding-top: 2px; }
+
+.cell-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.cell-coords { font-variant-numeric: tabular-nums; }
+
+/* --- notices -------------------------------------------------------- */
+
+.notice {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 13.5px;
+}
+
+.notice--info { background: var(--action-tint); border-color: #BFDBFE; color: #1E40AF; }
+
+/* --- settings group tabs -------------------------------------------- */
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+
+.tabs__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text-strong);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.tabs__tab:hover { border-color: var(--action-blue); color: var(--action-blue); }
+
+/* The selected group is filled, not just outlined, so the active tab is
+   obvious at a glance; aria-current carries the same information for a
+   screen reader. */
+.tabs__tab--active,
+.tabs__tab--active:hover {
+    background: var(--brand-navy);
+    border-color: var(--brand-navy);
+    color: var(--text-invert);
+}
+
+.tabs__count {
+    padding: 0 7px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas-alt);
+    color: var(--text-muted);
+    font-size: 11.5px;
+}
+
+.tabs__tab--active .tabs__count {
+    background: rgba(255, 255, 255, 0.18);
+    color: var(--text-invert);
+}
+
+.btn--quiet { background: transparent; border-color: var(--border-control); color: var(--text-strong); }
+.btn--quiet:not([disabled]):hover { background: var(--canvas-alt); }
+
+/* --- tables: scroll rather than crush -------------------------------
+   Declared once, here. A table without a minimum width compresses its
+   columns instead of scrolling; the dispatch history was the one that did
+   that. */
+
+.table--alerts { min-width: 760px; }
+.table--aed { min-width: 900px; }
+.table--audit { min-width: 880px; }
+/* .table--dispatch's width lives with its column rules, in the alert-detail
+   section at the end of this file. */
+
+.inline-form__label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+
+/* --- touch ---------------------------------------------------------- */
+
+.btn, .nav__link, .jump__link, a { touch-action: manipulation; }
+.btn, .jump__link { -webkit-tap-highlight-color: rgba(37, 99, 235, 0.15); }
+
+/* Anchor targets must not land under the mobile top bar. */
+:target { scroll-margin-top: 84px; }
+
+/* =====================================================================
+   Log layout (audit trail): fixed columns, day grouping
+   ===================================================================== */
+
+.summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.summary__item {
+    min-width: 92px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.summary__value {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary__label { font-size: 11.5px; color: var(--text-muted); }
+
+.summary__item--danger .summary__value { color: var(--emergency-strong); }
+
+/* --- compact log table --------------------------------------------- */
+
+/* Seven columns with fixed widths: the id and address columns stay narrow
+   so Detail gets the room, instead of every column competing on content
+   length. Without the colgroup the widest cell set every width and the
+   table read as a dump. The minimum width is declared with the other
+   tables, above. */
+.table--audit {
+    table-layout: fixed;
+}
+
+.table--audit th,
+.table--audit td { padding: 9px 12px; }
+
+.col-id { width: 58px; }
+.col-when { width: 128px; }
+.col-action { width: 176px; }
+.col-actor { width: 168px; }
+.col-target { width: 168px; }
+.col-detail { width: auto; }
+.col-ip { width: 122px; }
+
+.day-divider th {
+    padding: 8px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: left;
+}
+
+.cell-nowrap { white-space: nowrap; }
+
+.cell-ago {
+    display: block;
+    color: var(--text-muted);
+    font-size: 11.5px;
+}
+
+.cell-clamp--1 { -webkit-line-clamp: 1; }
+
+/* --- category-tinted action pills ----------------------------------- */
+
+.pill--danger { background: var(--emergency-tint); color: var(--emergency-strong); border: 1px solid #FECACA; }
+.pill--success { background: var(--success-tint); color: var(--success); border: 1px solid #A7F3D0; }
+.pill--info { background: var(--action-tint); color: #1D4ED8; border: 1px solid #BFDBFE; }
+.pill--warn { background: var(--warning-tint); color: #92400E; border: 1px solid #FDE68A; }
+.pill--navy { background: #EEF2F7; color: var(--brand-navy); border: 1px solid #CBD5E1; }
+.pill--muted { background: var(--canvas-alt); color: var(--text-muted); border: 1px solid var(--border); }
+
+@media (max-width: 900px) {
+    /* On a phone the page scrolls; a second nested scroll box is worse
+       than a long page. The table still scrolls sideways. */
+    .table-wrap { max-height: none; }
+
+    .summary { width: 100%; }
+}
+
+/* Settings: two fields per row halves the page height for short values. */
+.settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+@media (max-width: 900px) { .settings-fields { grid-template-columns: 1fr; } }
+/* ---------------------------------------------------------------------
+   Mobile corrections
+   --------------------------------------------------------------------- */
+
+/* Long names and hospital labels must truncate, not push the bar wider
+   than the viewport. */
+.sidebar__id { min-width: 0; }
+
+.sidebar__name,
+.sidebar__role {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    .sidebar__user {
+        margin-left: auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px 12px;
+        max-width: 100%;
+    }
+
+    .sidebar__id { flex: 1 1 auto; }
+}
+
+/* Four stacked stat cards pushed the queue off the first screen; two-up
+   keeps the summary compact so the work is visible. */
+@media (max-width: 520px) {
+    .grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .stat { padding: 12px 14px; }
+    .stat__value { font-size: 23px; margin-top: 2px; }
+}
+
+@media (max-width: 380px) {
+    .grid--4 { grid-template-columns: 1fr; }
+}
+/* The mobile column was `1fr`, i.e. minmax(auto, 1fr): its min-content
+   let the 760px alert table stretch the entire page instead of scrolling
+   inside .table-wrap. minmax(0, …) contains it. */
+@media (max-width: 900px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+
+    /* On a phone the sidebar is a horizontal bar at the top. Pinning it to
+       the viewport would eat vertical space and jitter while scrolling, so
+       it goes back to normal flow. */
+    .sidebar {
+        position: static;
+        height: auto;
+        overflow: visible;
+        min-width: 0;
+    }
+
+    .sidebar > * { min-width: 0; }
+    .sidebar__brand { flex-shrink: 0; }
+}
+/* On phones the grouped nav stacked into four rows plus two headings,
+   pushing the board below the fold. Groups become one wrapped row and the
+   decorative labels (aria-hidden) drop out. */
+@media (max-width: 900px) {
+    .nav {
+        flex-direction: column;
+        gap: 4px;
+        order: 3;
+        width: 100%;
+    }
+
+    .nav__group {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 0;
+    }
+
+    .nav__label { display: none; }
+
+    .nav__link { min-height: 40px; }
+}
+/* Row action cluster on the AED registry. */
+.row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+/* Adding the Actions column pushed the registry past its comfortable
+   width; at 900px the pills and buttons were breaking mid-word
+   ("MANU AL", "Sa ve"). Wider minimum + no text splitting. */
+.table--aed { min-width: 1120px; }
+
+.pill { white-space: nowrap; }
+
+.btn { white-space: nowrap; }
+/* Edit + Retire must sit on one line; when they wrapped, every row doubled
+   in height and the Retire button crowded the row border. */
+.row-actions { flex-wrap: nowrap; }
+
+.table--aed { min-width: 1200px; }
+/* --- UC_09 Manage_User ---------------------------------------------- */
+
+.page-head__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.input--search { width: 240px; }
+
+.table--users { min-width: 1040px; }
+
+.role-fields {
+    margin: 8px 0 20px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--canvas-alt);
+}
+
+.role-fields > legend {
+    padding: 0 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.danger-zone {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+/* =====================================================================
+   Alert detail (UC_07): the action and its log beside the facts
+   ===================================================================== */
+
+/* The page used to be one full-width column of cards. At 1,500px that
+   meant 380px-wide single-line inputs, a 1,160px notes box, and two fact
+   cards stretched to equal height — one of them mostly empty. The main
+   column now holds what changes (form → history); the side column holds
+   what the alert already knows. Independent columns keep every card at
+   its natural height, so nothing has to be padded out to match. */
+.alert-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.3fr) minmax(300px, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.alert-layout__main,
+.alert-layout__side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+/* The columns own the vertical rhythm. The base .card + .card rule is for
+   cards stacked directly in the page flow; inside a grid it used to give
+   the second fact card a 20px top margin, so its top edge sat 20px below
+   its neighbour's while both bottoms stayed aligned. */
+.alert-layout .card + .card,
+.grid > .card + .card { margin-top: 0; }
+
+.alert-layout .card__head { flex-wrap: wrap; }
+
+/* A back link is navigation, not a subtitle: it reads above the title and
+   carries its own arrow without announcing it. */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.back-link:hover { color: var(--action-blue); text-decoration: underline; }
+
+.page-head__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Below 1440px the main column would be under 760px, where the six-column
+   dispatch log starts to crush. One column instead, in reading order:
+   map → form → facts → log. display: contents releases the cards from
+   their two wrappers so they can take their turn in the single-column
+   grid; the wrappers are presentational and every card has its heading. */
+@media (max-width: 1439px) {
+    .alert-layout { grid-template-columns: minmax(0, 1fr); }
+
+    .alert-layout__main,
+    .alert-layout__side { display: contents; }
+
+    .alert-layout__main > .card:nth-child(1) { order: 1; } /* location */
+    .alert-layout__main > .card:nth-child(2) { order: 2; } /* dispatch form */
+    .alert-layout__side > .card:nth-child(1) { order: 3; } /* incident */
+    .alert-layout__side > .card:nth-child(2) { order: 4; } /* reporter */
+    .alert-layout__main > .card:nth-child(3) { order: 5; } /* history */
+}
+
+/* --- dispatch log ---------------------------------------------------
+   Six facts, six columns with fixed widths: Unit and Status stay narrow,
+   Arrived and Handled by keep their own room, and Notes takes what is
+   left. Without the colgroup the widest cell set every width and the log
+   spread across the card. Both time columns use the same short format
+   ("30 Nov, 17:45"); the browser tooltip carries the full timestamp. */
+.table--dispatch {
+    min-width: 700px;
+    table-layout: fixed;
+    font-size: 13px;
+}
+
+.table--dispatch th,
+.table--dispatch td { padding: 11px 12px; }
+
+.col-d-when { width: 112px; }
+.col-d-unit { width: 92px; }
+.col-d-status { width: 112px; }
+.col-d-arrived { width: 124px; }
+.col-d-staff { width: 112px; }
+/* =====================================================================
+   Map (Leaflet, tiles from SYSTEM_CONFIG map.tile_url)
+   ===================================================================== */
+
+.map {
+    width: 100%;
+    height: 380px;
+    /* Leaflet panes carry high z-indexes; isolating the map in its own
+       stacking context keeps them under the sticky page chrome. */
+    z-index: 0;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+.card__body--map { padding: 0; }
+
+.map-fallback {
+    margin: 0;
+    padding: 16px 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+    list-style: none;
+}
+
+.map-fallback li { padding: 4px 0; border-bottom: 1px solid var(--border); }
+.map-fallback li:last-child { border-bottom: 0; }
+
+/* Tooltip chrome off; the label supplies its own card. */
+.map-tooltip {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.map-tooltip::before { display: none; }
+
+.map-label {
+    display: inline-block;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+    color: var(--text-strong);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.map-label__kind {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+}
+
+.map-label__kind--aed { color: var(--success); }
+.map-label__kind--sos { color: var(--emergency-strong); }
+
+.map-label__sub {
+    display: block;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+@media (max-width: 640px) {
+    .map { height: 300px; }
+    .map-label { font-size: 11px; padding: 4px 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .leaflet-fade-anim .leaflet-popup,
+    .leaflet-zoom-animated { transition: none !important; }
+}
+/* Tighter labels: at zoom 16 the campus points sit within a few hundred
+   metres of each other, so every pixel of padding counts. */
+.map-label { padding: 3px 6px; font-size: 11.5px; }
+.map-label__sub { font-size: 10.5px; }
+/* Tooltip chrome off: the .map-tooltip class supplies the whole label
+   card, and the text is plain so no markup can be injected. */
+.leaflet-tooltip.map-tooltip {
+    padding: 3px 7px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+    color: var(--text-strong);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.leaflet-tooltip.map-tooltip::before { display: none; }
+
+.leaflet-tooltip.map-tooltip--sos {
+    border-color: #FECACA;
+    color: var(--emergency-strong);
+}
+/* Shown when the tile provider refuses requests; the markers remain. */
+.map-notice {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    z-index: 500;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    border: 1px solid #FDE68A;
+    border-radius: 8px;
+    background: var(--warning-tint);
+    color: #92400E;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    white-space: nowrap;
+}

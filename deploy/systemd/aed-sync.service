@@ -1,0 +1,30 @@
+[Unit]
+Description=AEDFinder AED registry sync
+Documentation=https://git.example/aedfinder
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+
+# The interval that actually governs upstream calls is
+# SYSTEM_CONFIG.aed.external.sync_interval_min, read by the script.
+# systemd cannot read the database, so the timer fires on a fixed cadence
+# and the script decides whether this run is due.
+ExecStart=/usr/bin/php /var/www/aedfinder/bin/aed-sync.php
+
+# The job talks to MySQL over loopback only.
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/var/www/aedfinder
+NoNewPrivileges=true
+
+# A failure here must not restart-loop: exit 1 means "an operator should
+# look at the Settings page", and it is recorded in aed.external.last_result.
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

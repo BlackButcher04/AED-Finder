@@ -1,0 +1,20 @@
+[
+  {
+    "external_ref": "uum-ext-001",
+    "location_name": "UUM Mosque Annex",
+    "building_name": "Masjid UUM",
+    "building_floor": "Ground floor · Prayer hall lobby",
+    "latitude": 6.4699,
+    "longitude": 100.5041,
+    "operational_status": "AVAILABLE"
+  },
+  {
+    "external_ref": "uum-ext-002",
+    "location_name": "Inasis Bank Rakyat",
+    "building_name": "Inasis Bank Rakyat",
+    "building_floor": "Level 1 · Admin counter",
+    "latitude": 6.4552,
+    "longitude": 100.5009,
+    "operational_status": "MAINT"
+  }
+]

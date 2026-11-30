@@ -1,0 +1,19 @@
+# Secrets — never commit these
+config/config.key
+config/db.php
+
+# Local machine paths (see config/dev.example.php)
+config/dev.php
+
+# Scratch duplicates left by iterative edits — never part of a release
+*.bak*
+
+# PHP / editor noise
+*.log
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+
+# Composer / vendor, if ever added
+/vendor/
