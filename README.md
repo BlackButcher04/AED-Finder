@@ -9,6 +9,7 @@ records the dispatch.
 - **Build plan:** [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md)
 - **Configuration contract:** [`docs/SYSTEM_CONFIG.md`](docs/SYSTEM_CONFIG.md)
 - **Local setup:** [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md)
+- **Server deployment:** [`docs/SERVER_SETUP.md`](docs/SERVER_SETUP.md)
 - **Decisions and defects found:** [`docs/IMPLEMENTATION_NOTES.md`](docs/IMPLEMENTATION_NOTES.md)
 
 Target stack: **Debian 12 · Apache 2.4 `mpm_event` · php8.2-fpm ·

@@ -268,7 +268,8 @@ $r = request('POST', $base . '/portal/login', http_build_query([
     '_csrf'    => csrfFrom($loginPage['body']),
 ]), ['Content-Type: application/x-www-form-urlencoded'], $staffJar);
 
-check(in_array($r['status'], [302, 200], true), 'staff login is accepted', 'got ' . $r['status']);
+check($r['status'] === 302, 'staff login redirects to the board',
+    'got ' . $r['status'] . ' (a 200 means the form was re-rendered with an error)');
 
 $r = request('GET', $base . '/portal/alerts', null, [], $staffJar);
 check($r['status'] === 200 && str_contains($r['body'], 'Alert board'), 'staff sees the board');
@@ -299,7 +300,7 @@ $r = request('POST', $base . '/portal/login', http_build_query([
     '_csrf'    => csrfFrom($loginPage['body']),
 ]), ['Content-Type: application/x-www-form-urlencoded'], $adminJar);
 
-check(in_array($r['status'], [302, 200], true), 'admin login is accepted', 'got ' . $r['status']);
+check($r['status'] === 302, 'admin login redirects to the board', 'got ' . $r['status'] . ' - a 200 here means the login form was re-rendered with an error');
 
 $r = request('GET', $base . '/portal/audit', null, [], $adminJar);
 check($r['status'] === 200 && str_contains($r['body'], 'Audit trail'), 'admin sees the audit trail');

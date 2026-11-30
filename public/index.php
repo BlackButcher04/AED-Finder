@@ -38,6 +38,16 @@ try {
 $path = $request->path();
 
 // ---------------------------------------------------------------------
+// There is no page at the root. Sending visitors to the portal beats
+// showing them a JSON 404 — and a QR code usually encodes the bare host,
+// so this is the route most people meet first.
+// ---------------------------------------------------------------------
+if ($path === '/') {
+    header('Location: ' . app_base_path() . '/portal/login', true, 302);
+    exit;
+}
+
+// ---------------------------------------------------------------------
 // The portal is HTML; the API is JSON. They share repositories and the
 // audit trail, but never the response envelope.
 // ---------------------------------------------------------------------
@@ -223,6 +233,30 @@ function recordDenial(PDO $db, array $user, string $ip, string $detail): void
 }
 
 /**
+ * Application base path, used for every generated URL.
+ *
+ * Apache rewrites to /index.php, so SCRIPT_NAME ends in .php and its
+ * directory is the app root ('/index.php' -> '', '/aedfinder/index.php'
+ * -> '/aedfinder'). PHP's built-in server reports the *request* path
+ * there instead ('/portal/login'), which is not a script and must be
+ * ignored.
+ */
+function app_base_path(): string
+{
+    $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+
+    if (!str_ends_with($script, '.php')) {
+        return '';
+    }
+
+    // dirname() returns a backslash on Windows ('\'), so normalise before
+    // trimming — otherwise the base becomes '\' and URLs turn into /\/path.
+    $dir = rtrim(str_replace('\\', '/', dirname($script)), '/');
+
+    return ($dir === '.' || $dir === '/') ? '' : $dir;
+}
+
+/**
  * Portal bootstrap.
  *
  * Wrapped so that a fatal error still produces a page a human can read,
@@ -241,20 +275,7 @@ function runPortal(Request $request): void
 
         Session::start(($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off');
 
-        // Base path for links. Apache rewrites to /index.php, so
-        // SCRIPT_NAME ends in .php and its directory is the app root
-        // ('/index.php' -> '', '/aedfinder/index.php' -> '/aedfinder').
-        // PHP's built-in server reports the *request* path there instead
-        // ('/portal/login'), which is not a script and must be ignored.
-        $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
-        $base   = '';
-
-        if (str_ends_with($script, '.php')) {
-            $dir  = rtrim(str_replace('\\', '/', dirname($script)), '/');
-            $base = ($dir === '.' || $dir === '/') ? '' : $dir;
-        }
-
-        View::setBase($base);
+        View::setBase(app_base_path());
 
         $audit  = new AuditRepository($db);
         $users  = new UserRepository($db);
