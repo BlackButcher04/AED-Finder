@@ -165,6 +165,27 @@ try {
     }
 
     // -----------------------------------------------------------------
+    // UC_04 Display_Information — the list half. A reporter's own alerts,
+    // newest first. Ownership matches the single-alert route below: you see
+    // only what you created, and guests cannot appear here at all.
+    // -----------------------------------------------------------------
+    if ($route === 'GET /api/alerts') {
+        $user = $tokens->authenticate($request->bearerToken());
+
+        if ($user === null) {
+            Response::error('UNAUTHORIZED', 'A bearer token is required.', 401);
+        }
+
+        $limit  = (int) ($request->query('limit') ?? 50);
+        $alerts = (new AlertRepository($db))->forReporter((int) $user['user_id'], $limit);
+
+        Response::json([
+            'count'  => count($alerts),
+            'alerts' => $alerts,
+        ]);
+    }
+
+    // -----------------------------------------------------------------
     // UC_04 Display_Information — poll an alert's status and dispatch state
     // -----------------------------------------------------------------
     if (preg_match('#^GET /api/alerts/(\d+)$#', $route, $matches) === 1) {

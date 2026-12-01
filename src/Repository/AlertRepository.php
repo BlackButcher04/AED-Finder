@@ -60,6 +60,33 @@ final class AlertRepository
         return $row === false ? null : $row;
     }
 
+    /**
+     * A reporter's own alerts, newest first.
+     *
+     * Same ownership rule as GET /api/alerts/{id}: a reporter sees only what
+     * they created. Guest reports carry reporter_user_id = NULL and are
+     * therefore absent by construction rather than by a filter — the app says
+     * so instead of showing an empty list.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forReporter(int $userId, int $limit = 50): array
+    {
+        $limit = max(1, min(100, $limit));
+
+        // $limit is a bounded int interpolated into the statement: MySQL does
+        // not accept a bound placeholder in LIMIT.
+        $stmt = $this->db->prepare(
+            "SELECT * FROM v_alert_board
+              WHERE reporter_user_id = :uid
+              ORDER BY checkin_time DESC, alert_id DESC
+              LIMIT {$limit}"
+        );
+        $stmt->execute([':uid' => $userId]);
+
+        return $stmt->fetchAll();
+    }
+
     /** @return list<array<string, mixed>> */
     public function dispatches(int $alertId): array
     {
