@@ -20,9 +20,11 @@ use AEDFinder\Portal\View;
 use AEDFinder\Repository\AedRepository;
 use AEDFinder\Repository\AlertRepository;
 use AEDFinder\Repository\AuditRepository;
+use AEDFinder\Repository\ProfileRepository;
 use AEDFinder\Repository\UserRepository;
 use AEDFinder\Service\AlertService;
 use AEDFinder\Service\AuthService;
+use AEDFinder\Service\ProfileService;
 use AEDFinder\Support\Clock;
 use AEDFinder\Support\Database;
 use AEDFinder\Support\ValidationException;
@@ -183,6 +185,38 @@ try {
             'count'  => count($alerts),
             'alerts' => $alerts,
         ]);
+    }
+
+    // -----------------------------------------------------------------
+    // UC_11 profile — the signed-in user's own emergency information.
+    // Email, role and account status are absent on purpose: changing those
+    // is an administrative action, not a profile edit.
+    // -----------------------------------------------------------------
+    if ($route === 'GET /api/profile') {
+        $user = $tokens->authenticate($request->bearerToken());
+
+        if ($user === null) {
+            Response::error('UNAUTHORIZED', 'A bearer token is required.', 401);
+        }
+
+        $service = new ProfileService(new ProfileRepository($db), new AuditRepository($db));
+
+        Response::json($service->read((int) $user['user_id']));
+    }
+
+    // POST is accepted as an alias for PATCH: java.net.HttpURLConnection
+    // refuses PATCH on the desktop JVM, and the app should not depend on
+    // Android's implementation being more permissive than the platform spec.
+    if ($route === 'PATCH /api/profile' || $route === 'POST /api/profile') {
+        $user = $tokens->authenticate($request->bearerToken());
+
+        if ($user === null) {
+            Response::error('UNAUTHORIZED', 'A bearer token is required.', 401);
+        }
+
+        $service = new ProfileService(new ProfileRepository($db), new AuditRepository($db));
+
+        Response::json($service->update((int) $user['user_id'], $request->body(), $request->ip()));
     }
 
     // -----------------------------------------------------------------
