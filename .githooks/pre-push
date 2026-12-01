@@ -1,0 +1,11 @@
+#!/bin/sh
+#
+# Refuse a push whose HEAD is not version-tagged.
+# One annotated tag per commit; vMAJOR.MINOR.PATCH; never move or reuse one.
+tag=$(git describe --exact-match --tags HEAD 2>/dev/null)
+if [ -z "$tag" ]; then
+  echo "pre-push: refused - HEAD $(git rev-parse --short HEAD) has no version tag." >&2
+  echo "pre-push: create one first, e.g. git tag -a v1.0.3 -m 'v1.0.3'" >&2
+  exit 1
+fi
+exit 0
