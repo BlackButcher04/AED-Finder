@@ -17,3 +17,7 @@ Thumbs.db
 
 # Composer / vendor, if ever added
 /vendor/
+
+# Python build artifacts (tooling)
+__pycache__/
+*.pyc
